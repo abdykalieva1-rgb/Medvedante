@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Система контроля доступа{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121214; color: #E1E1E6; margin: 0; padding: 0; display: flex; min-height: 100vh; }
+
+        /* ЛЕВАЯ ПАНЕЛЬ (САЙДБАР) ИЗ МАКЕТА */
+        .sidebar { width: 260px; background-color: #162235; border-right: 1px solid #22344E; display: flex; flex-direction: column; padding: 20px 0; position: fixed; height: 100vh; left: 0; top: 0; z-index: 100; }
+        .sidebar-brand { display: flex; align-items: center; padding: 0 20px; margin-bottom: 35px; }
+        .brand-logo { width: 32px; height: 32px; background-color: #00ADB5; border-radius: 8px; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #121214; font-size: 14px; }
+        .brand-title { font-size: 15px; font-weight: 700; color: #ffffff; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .menu-list { list-style: none; padding: 0; margin: 0; flex-grow: 1; }
+        .menu-item a { display: flex; align-items: center; padding: 14px 24px; color: #8F9CAE; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; border-left: 4px solid transparent; }
+        .menu-item a:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.03); }
+
+        /* Стили для динамической подсветки активного пункта */
+        .menu-item.active a { color: #ffffff; background-color: #1E75FF; border-left-color: #00FFF5; }
+        .menu-icon { margin-right: 15px; font-size: 16px; width: 20px; text-align: center; }
+
+        /* Профиль администратора снизу */
+        .sidebar-profile { padding: 15px 20px; border-top: 1px solid #22344E; display: flex; align-items: center; background-color: #111B2B; }
+        .profile-avatar { width: 36px; height: 36px; border-radius: 50%; background-color: #263954; margin-right: 12px; display: flex; align-items: center; justify-content: center; color: #00FFF5; font-weight: bold; font-size: 14px; border: 1px solid #3A5273; }
+        .profile-info { display: flex; flex-direction: column; }
+        .profile-name { font-size: 13px; font-weight: 600; color: #ffffff; }
+        .profile-role { font-size: 11px; color: #6C7A8C; }
+
+        /* РАБОЧАЯ ЗОНА СПРАВА */
+        .main-content { margin-left: 260px; flex-grow: 1; padding: 40px; display: flex; flex-direction: column; width: calc(100% - 260px); min-height: 100vh; }
+
+        /* Дополнительные кастомные стили страниц можно передавать сюда */
+        {% block extra_styles %}{% endblock %}
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">🛡️</div>
+            <div class="brand-title">Medvedanta<br>доступ контроля</div>
+        </div>
+
+        <ul class="menu-list">
+            <li class="menu-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <a href="{% url 'dashboard' %}"><span class="menu-icon">📊</span>Дашборд</a>
+    </li>
+            <li class="menu-item {% if request.resolver_match.url_name == 'index' or request.resolver_match.url_name == 'scanner' %}active{% endif %}">
+                <a href="{% url 'index' %}"><span class="menu-icon">🏠</span>Проверка доступа</a>
+            </li>
+            <li class="menu-item {% if request.resolver_match.url_name == 'employee_list' %}active{% endif %}">
+                <a href="{% url 'employee_list' %}"><span class="menu-icon">👥</span>Сотрудники</a>
+            </li>
+            <li class="menu-item {% if request.resolver_match.url_name == 'log_archive' %}active{% endif %}">
+                <a href="{% url 'log_archive' %}"><span class="menu-icon">📋</span>Журнал проверок</a>
+            </li>
+        </ul>
+
+        <div class="sidebar-profile">
+            <div class="profile-avatar">AD</div>
+            <div class="profile-info">
+                <div class="profile-name">Администратор</div>
+                <div class="profile-role">admin</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+</body>
+</html>

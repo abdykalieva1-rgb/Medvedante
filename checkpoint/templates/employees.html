@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Управление персоналом{% endblock %}
+
+{% block extra_styles %}
+    h2 { color: #00ADB5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 25px; align-self: flex-start; margin-top: 0; font-size: 20px; }
+    .main-container { display: flex; gap: 40px; width: 100%; align-items: flex-start; }
+    .form-section { background-color: #1A1A1E; padding: 25px; border-radius: 12px; border: 1px solid #26262B; min-width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    .form-section h3 { color: #ffffff; margin-top: 0; margin-bottom: 20px; font-size: 16px; border-bottom: 2px solid #00ADB5; padding-bottom: 8px; text-transform: uppercase; }
+    .form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+    .form-group label { font-size: 11px; color: #A0A0A5; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input, .form-group select { background-color: #26262B; border: 1px solid #3A3A40; border-radius: 6px; padding: 11px; color: white; font-size: 14px; outline: none; }
+    .btn-add { background-color: #00ADB5; color: #121214; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; text-transform: uppercase; margin-top: 10px; font-size: 13px; transition: background 0.2s; }
+    .btn-add:hover { background-color: #00FFF5; }
+    .error-alert { background-color: #FF5252; color: white; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 15px; text-align: center; font-weight: bold; }
+    .cards-grid { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+    .employee-card { background-color: #1A1A1E; border: 1px solid #26262B; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .avatar-placeholder { width: 46px; height: 46px; background-color: #26262B; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #00ADB5; font-size: 18px; font-weight: bold; margin-bottom: 12px; border: 1px solid #3A3A40; }
+    .emp-name { font-size: 15px; font-weight: bold; color: #ffffff; margin-bottom: 5px; }
+    .emp-id { font-size: 12px; color: #00FFF5; margin-bottom: 5px; }
+    .emp-position { font-size: 11px; color: #A0A0A5; text-transform: uppercase; margin-bottom: 15px; }
+    .btn-delete { background-color: transparent; border: 1px solid #FF5252; color: #FF5252; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; width: 100%; text-align: center; transition: all 0.2s; }
+    .btn-delete:hover { background-color: #FF5252; color: white; }
+{% endblock %}
+
+{% block content %}
+<h2>Управление персоналом клиники</h2>
+<div class="main-container">
+    <div class="form-section">
+        <h3>Регистрация</h3>
+        {% if error_message %}
+            <div class="error-alert">{{ error_message }}</div>
+        {% endif %}
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>ФИО Сотрудника</label>
+                <input type="text" name="full_name" placeholder="Иванов Иван" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Табельный номер (ID)</label>
+                <input type="text" name="id_number" placeholder="1024" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Должность</label>
+                <select name="position">
+                    <option value="DOCTOR">Врач</option>
+                    <option value="NURSE" selected>Медицинская сестра</option>
+                    <option value="SURGEON">Хирург</option>
+                    <option value="ADMIN">Администратор</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-add">Добавить в базу</button>
+        </form>
+    </div>
+
+    <div class="cards-grid">
+        {% for emp in employees %}
+            <div class="employee-card">
+                <div>
+                    <div class="avatar-placeholder">{{ emp.full_name|slice:":1" }}</div>
+                    <div class="emp-name">{{ emp.full_name }}</div>
+                    <div class="emp-id">ID: {{ emp.id_number }}</div>
+                    <div class="emp-position">
+                        {% if emp.position == 'DOCTOR' %}Врач
+                        {% elif emp.position == 'NURSE' %}Медсестра
+                        {% elif emp.position == 'SURGEON' %}Хирург
+                        {% else %}Персонал{% endif %}
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'delete_employee' emp.id %}" onsubmit="return confirm('Удалить сотрудника?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-delete">Удалить</button>
+                </form>
+            </div>
+        {% empty %}
+            <div style="color: #A0A0A5; font-style: italic;">База данных пуста.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

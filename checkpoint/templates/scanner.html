@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Интеллектуальный сканер контроля</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121214; color: #E1E1E6; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; }
+        .scan-container { background-color: #1A1A1E; padding: 30px; border-radius: 16px; border: 1px solid #26262B; width: 500px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+
+        .video-wrapper { position: relative; width: 440px; height: 330px; margin: 0 auto; overflow: hidden; border-radius: 10px; border: 2px solid #00ADB5; background-color: #050505; }
+        video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        .status-box { background-color: #26262B; padding: 12px; border-radius: 8px; margin-top: 20px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: #00ADB5; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+<div class="scan-container">
+    <h3 style="color: #00ADB5; margin: 0 0 8px 0; text-transform: uppercase; font-size: 16px;">Нейросетевой Био-Контроль</h3>
+    <p style="color: #7C7C8A; font-size: 12px; margin: 0 0 20px 0;">Система автоматически распознает человека и проверит экипировку</p>
+
+    <div class="video-wrapper">
+        <video id="video" autoplay playsinline></video>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+    <div class="status-box" id="info-status">ПОДГОТОВКА ИИ-МОДУЛЯ...</div>
+</div>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const infoStatus = document.getElementById('info-status');
+
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+        .then(stream => {
+            video.srcObject = stream;
+            video.onloadedmetadata = () => {
+                infoStatus.innerText = "СИСТЕМА АКТИВНА. ОЖИДАНИЕ СЛУЖАЩЕГО В КАДРЕ...";
+                startAutoCapture();
+            };
+        })
+        .catch(err => {
+            infoStatus.innerText = "КРИТИЧЕСКАЯ ОШИБКА: Нет доступа к камере.";
+            infoStatus.style.color = "#FF5252";
+        });
+
+    function startAutoCapture() {
+        setInterval(() => {
+            const context = canvas.getContext('2d');
+            canvas.width = 640;
+            canvas.height = 480;
+
+            context.translate(640, 0);
+            context.scale(-1, 1);
+            context.drawImage(video, 0, 0, 640, 480);
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.85);
+
+            // ИСПРАВЛЕНО: Теперь бьём точно по адресу нашего обработчика во views.py
+            fetch('/process_auto_stream/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}' // Защита Django
+                },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(res => res.json())
+            .then(data => {
+                console.log("Ответ СКУД:", data); // Для отладки в консоли браузера (F12)
+
+                if (data.status === 'searching') {
+                    // Если идет анализ или поиск белого цвета
+                    infoStatus.innerText = data.message || "СКАНИРОВАНИЕ СИЛУЭТА И ЭКИПИРОВКИ...";
+                    infoStatus.style.color = "#00ADB5";
+                } else if (data.status === 'redirect') {
+                    // Если СКУД принял решение — перенаправляем на результат!
+                    window.location.href = data.redirect_url;
+                } else if (data.status === 'error') {
+                    // Если сессия упала
+                    infoStatus.innerText = "ОШИБКА СЕССИИ: " + (data.message || "Перезапустите терминал");
+                    infoStatus.style.color = "#FF5252";
+                }
+            })
+            .catch(err => {
+                console.error("Ошибка связи с сервером:", err);
+                infoStatus.innerText = "ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ...";
+                infoStatus.style.color = "#FF5252";
+            });
+        }, 1000); // Опрос раз в секунду
+    }
+</script>
+</body>
+</html>

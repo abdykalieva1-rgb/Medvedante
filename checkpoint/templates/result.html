@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Вердикт Системы Контроля</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121214; color: #E1E1E6; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .result-card { background-color: #1A1A1E; padding: 40px; border-radius: 16px; border: 2px solid {% if log.is_allowed %}#00E676{% else %}#FF5252{% endif %}; max-width: 500px; width: 100%; text-align: center; }
+        .verdict-banner { font-size: 24px; font-weight: bold; margin-bottom: 25px; color: {% if log.is_allowed %}#00E676{% else %}#FF5252{% endif %}; }
+        .item { text-align: left; padding: 10px 0; border-bottom: 1px solid #222831; color: #8F8F98; }
+        .item span { float: right; font-weight: bold; color: #FFF; }
+        .btn { display: inline-block; background-color: #00ADB5; color: #121214; text-decoration: none; padding: 14px 25px; border-radius: 8px; font-weight: bold; margin-top: 25px; }
+    </style>
+</head>
+<body>
+<div class="result-card">
+    <div class="verdict-banner">{% if log.is_allowed %}ПРОХОД РАЗРЕШЕН{% else %}ПРОХОД ЗАБЛОКИРОВАН{% endif %}</div>
+    <div class="item">Сотрудник: <span>{{ log.employee.full_name }}</span></div>
+    <div class="item">ID номер: <span>{{ log.employee.id_number }}</span></div>
+    <div class="item">Замер температуры: <span>{{ log.temperature }} °C</span></div>
+    <div class="item">Наличие чепчика: <span>{% if log.has_cap %}Есть{% else %}Нет{% endif %}</span></div>
+    <div class="item">Наличие халата: <span>{% if log.has_gown %}Есть{% else %}Нет{% endif %}</span></div>
+    {% if not log.is_allowed %}
+    <div class="item" style="color: #FF5252;">Причина отказа: <span>{{ log.denial_reason }}</span></div>
+    {% endif %}
+    <a href="{% url 'index' %}" class="btn">ВЕРНУТЬСЯ НА ГЛАВНУЮ</a>
+</div>
+<script>
+    // Функция генерации звука «на лету» через звуковой процессор браузера
+    function playNotificationSound(isAllowed) {
+        // Создаем аудио-контекст
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return; // Если браузер совсем старый
+
+        const audioCtx = new AudioContext();
+
+        if (isAllowed) {
+            // --- ЗВУК УСПЕШНОГО ПРОХОДА (Два коротких высоких писка) ---
+            // Первый писк
+            setTimeout(() => {
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(880, audioCtx.currentTime); // Нота Ля 5-й октавы
+                gain1.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start();
+                osc1.stop(audioCtx.currentTime + 0.1);
+            }, 0);
+
+            // Второй писк чуть позже
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(1200, audioCtx.currentTime); // Чуть выше
+                gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + 0.12);
+            }, 120);
+
+        } else {
+            // --- ЗВУК ОТКАЗА / ТРЕВОГИ (Низкий, долгий и строгий сигнал) ---
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth'; // Пилообразная волна для более «строгого» электронного звучания
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime); // Низкая частота (гудение)
+
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            // Плавное затухание в конце
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.6); // Длительность гудка — 0.6 секунды
+        }
+    }
+
+    // Запускаем звук автоматически при открытии страницы
+    // Передаем значение из Django шаблона (true или false)
+    window.addEventListener('DOMContentLoaded', () => {
+        const accessGranted = {% if log.is_allowed %}true{% else %}false{% endif %};
+
+        // Браузеры блокируют автоматический звук, пока пользователь не кликнет по экрану хотя бы раз.
+        // Но так как до этого пользователь уже взаимодействовал с интерфейсом (нажимал войти/камера),
+        // звук должен сработать сразу. На всякий случай оборачиваем в try/catch.
+        try {
+            playNotificationSound(accessGranted);
+        } catch (e) {
+            console.log("Автоматический звук заблокирован браузером до первого клика.");
+        }
+    });
+</script>
+</body>
+</html>

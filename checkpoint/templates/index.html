@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель Идентификации{% endblock %}
+
+{% block extra_styles %}
+    .login-wrapper { display: flex; justify-content: center; align-items: center; flex-grow: 1; }
+    .login-container { background-color: #1A1A1E; padding: 40px; border-radius: 16px; border: 1px solid #26262B; width: 450px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; }
+    .login-container h3 { color: #00ADB5; margin: 0 0 25px 0; text-transform: uppercase; font-size: 18px; letter-spacing: 0.5px; }
+    .form-group { margin-bottom: 20px; display: flex; flex-direction: column; text-align: left; }
+    .form-group label { font-size: 11px; color: #A0A0A5; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input { background-color: #26262B; border: 1px solid #3A3A40; border-radius: 8px; padding: 12px; color: white; font-size: 14px; outline: none; transition: border-color 0.2s; }
+    .form-group input:focus { border-color: #00ADB5; }
+    .btn-submit { background-color: #00ADB5; color: #121214; border: none; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; text-transform: uppercase; width: 100%; font-size: 14px; transition: background 0.2s; letter-spacing: 0.5px; margin-top: 10px; }
+    .btn-submit:hover { background-color: #00FFF5; }
+    .error-alert { background-color: #FF5252; color: white; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; text-align: center; font-weight: bold; }
+{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-container">
+        <h3>Вход в терминал контроля</h3>
+
+        {% if error_message %}
+            <div class="error-alert">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>ФИО Сотрудника:</label>
+                <input type="text" name="full_name" placeholder="Иванов Иван" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Табельный номер (ID):</label>
+                <input type="text" name="id_number" placeholder="Например: 1024" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Текущая температура тела (°C):</label>
+                <input type="text" name="temperature" value="36.6" required autocomplete="off">
+            </div>
+            <button type="submit" class="btn-submit">Пройти к сканированию</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Журнал проверок СКУД{% endblock %}
+
+{% block extra_styles %}
+    h2 { color: #00ADB5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 25px; margin-top: 0; font-size: 20px; }
+    .table-container { background-color: #1A1A1E; border: 1px solid #26262B; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); width: 100%; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th { background-color: #162235; color: #00FFF5; font-weight: 600; padding: 16px 20px; text-transform: uppercase; font-size: 11px; border-bottom: 2px solid #22344E; }
+    td { padding: 14px 20px; border-bottom: 1px solid #26262B; color: #E1E1E6; }
+    tr:hover { background-color: rgba(255,255,255,0.02); }
+    .badge { padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; display: inline-block; }
+    .badge-success { background-color: rgba(0, 171, 181, 0.15); color: #00FFF5; border: 1px solid #00ADB5; }
+    .badge-danger { background-color: rgba(255, 82, 82, 0.15); color: #FF5252; border: 1px solid #FF5252; }
+{% endblock %}
+
+{% block content %}
+<h2>Журнал проверок и логов сканирования</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Время</th>
+                <th>Сотрудник (ID)</th>
+                <th>Температура</th>
+                <th>Чепчик</th>
+                <th>Халат</th>
+                <th>Статус доступа</th>
+                <th>Причина отказа</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td>{{ log.timestamp|date:"d.m.Y H:i:s" }}</td>
+                    <td><strong>{{ log.employee.full_name }}</strong> <span style="color: #A0A0A5;">(ID: {{ log.employee.id_number }})</span></td>
+                    <td>{{ log.temperature }} °C</td>
+                    <td>{% if log.has_cap %}🟢 Есть{% else %}🔴 Нет{% endif %}</td>
+                    <td>{% if log.has_gown %}🟢 Есть{% else %}🔴 Нет{% endif %}</td>
+                    <td>
+                        {% if log.is_allowed %}
+                            <span class="badge badge-success">Разрешен</span>
+                        {% else %}
+                            <span class="badge badge-danger">Заблокирован</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if log.denial_reason %}
+                            <span style="color: #FF5252;">{{ log.denial_reason }}</span>
+                        {% else %}
+                            <span style="color: #7C7C8A;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 40px; color: #A0A0A5;">Логи отсутствуют.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
